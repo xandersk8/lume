@@ -1,0 +1,5 @@
+.git
+data
+downloads
+__pycache__
+*.log
