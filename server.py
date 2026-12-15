@@ -45,6 +45,10 @@ DOWNLOAD_DIR = Path(
 ).expanduser().resolve()
 HOST = os.environ.get("LUME_HOST", "127.0.0.1")
 PORT = int(os.environ.get("LUME_PORT", "8765"))
+# URL de um provedor de PO Token (ex.: bgutil-ytdlp-pot-provider).
+# Junto com os cookies, é o que permite baixar a partir de um servidor:
+# sem PO Token o YouTube esconde os formatos ("No video formats found").
+POT_PROVIDER_URL = os.environ.get("LUME_POT_PROVIDER_URL", "").strip()
 UA = (
     "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
     "(KHTML, like Gecko) Chrome/126.0 Safari/537.36"
@@ -162,13 +166,20 @@ def cookies_file() -> Path | None:
 
 
 def run_ytdlp_json(args: list[str], timeout: int = 75) -> dict:
-    cmd = [sys.executable, str(YTDLP_BIN)]
+    # Usa o yt-dlp embutido como módulo (não o zipapp de bin/) para os
+    # plugins instalados no ambiente, como o provedor de PO Token,
+    # serem carregados também nas chamadas de análise/busca.
+    cmd = [sys.executable, "-m", "yt_dlp"]
     cookies = cookies_file()
     if cookies:
         cmd += ["--cookies", str(cookies)]
+    if POT_PROVIDER_URL:
+        cmd += ["--extractor-args", f"youtubepot-bgutilhttp:base_url={POT_PROVIDER_URL}"]
     cmd += args
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(VENDOR_DIR) + os.pathsep + env.get("PYTHONPATH", "")
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
     except subprocess.TimeoutExpired:
         raise MediaError("O YouTube demorou demais para responder. Tente novamente.")
     except OSError as exc:
@@ -419,6 +430,10 @@ def build_options(job: dict, progress_hook, pp_hook) -> dict:
     cookies = cookies_file()
     if cookies:
         opts["cookiefile"] = str(cookies)
+    if POT_PROVIDER_URL:
+        opts["extractor_args"] = {
+            "youtubepot-bgutilhttp": {"base_url": [POT_PROVIDER_URL]}
+        }
     if mode == "audio":
         spec = AUDIO_QUALITIES[quality]
         opts["format"] = "bestaudio/best"

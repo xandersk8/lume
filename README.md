@@ -61,7 +61,29 @@ A solução é dar ao Lume os cookies de uma sessão logada no YouTube:
 
 O Lume detecta o arquivo automaticamente e passa a usá-lo na análise, na busca e nos downloads. O campo `cookies` em `GET /api/state` mostra se ele foi encontrado. Cookies expiram de tempos em tempos: se a verificação voltar, exporte de novo. Não compartilhe esse arquivo, ele equivale à sua sessão logada.
 
-Com Docker:
+Cookies sozinhos nem sempre bastam num servidor: sem um **PO Token**, o YouTube esconde os formatos e o yt-dlp responde *"No video formats found"*. Por isso a imagem do Lume já traz o Deno (para o desafio "n" do YouTube) e o plugin do [bgutil-ytdlp-pot-provider](https://github.com/Brainicism/bgutil-ytdlp-pot-provider); falta só rodar o provedor ao lado e apontar `LUME_POT_PROVIDER_URL` para ele:
+
+```yaml
+services:
+  lume:
+    build: .
+    ports:
+      - "8765:8765"
+    environment:
+      - LUME_POT_PROVIDER_URL=http://bgutil-provider:4416
+    volumes:
+      - ./data:/data
+      - ./downloads:/downloads
+    depends_on:
+      - bgutil-provider
+  bgutil-provider:
+    image: brainicism/bgutil-ytdlp-pot-provider:2.0.2
+    init: true
+    restart: unless-stopped
+    # sem publicar a porta: o provedor não tem autenticação
+```
+
+Com Docker avulso, sem o provedor de PO Token (só funciona onde o YouTube não exige token):
 
 ```bash
 docker build -t lume .
