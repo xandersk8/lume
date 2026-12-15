@@ -36,6 +36,9 @@ DATA_DIR = Path(
 ).expanduser().resolve()
 THUMBS_DIR = DATA_DIR / "thumbs"
 LIBRARY_FILE = DATA_DIR / "library.json"
+COOKIES_FILE = Path(
+    os.environ.get("LUME_COOKIES_FILE") or (DATA_DIR / "cookies.txt")
+).expanduser().resolve()
 YTDLP_BIN = APP_DIR / "bin" / "yt-dlp"
 DOWNLOAD_DIR = Path(
     os.environ.get("LUME_DOWNLOAD_DIR") or (Path.home() / "Downloads" / "Lume")
@@ -141,8 +144,29 @@ def is_spotify_host(host: str) -> bool:
     return host == "spotify.com" or host.endswith(".spotify.com")
 
 
+def cookies_file() -> Path | None:
+    """Arquivo de cookies do YouTube (opcional).
+
+    Necessário ao rodar num servidor/VPS: o YouTube bloqueia IPs de
+    datacenter pedindo verificação de login ("Sign in to confirm you're
+    not a bot"). Exporte os cookies de um navegador logado no YouTube
+    (formato Netscape) e salve em data/cookies.txt ou aponte
+    LUME_COOKIES_FILE para o arquivo.
+    """
+    try:
+        if COOKIES_FILE.is_file() and COOKIES_FILE.stat().st_size > 0:
+            return COOKIES_FILE
+    except OSError:
+        pass
+    return None
+
+
 def run_ytdlp_json(args: list[str], timeout: int = 75) -> dict:
-    cmd = [sys.executable, str(YTDLP_BIN), *args]
+    cmd = [sys.executable, str(YTDLP_BIN)]
+    cookies = cookies_file()
+    if cookies:
+        cmd += ["--cookies", str(cookies)]
+    cmd += args
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
@@ -392,6 +416,9 @@ def build_options(job: dict, progress_hook, pp_hook) -> dict:
         "nocolor": True,
         "consoletitle": False,
     }
+    cookies = cookies_file()
+    if cookies:
+        opts["cookiefile"] = str(cookies)
     if mode == "audio":
         spec = AUDIO_QUALITIES[quality]
         opts["format"] = "bestaudio/best"
@@ -684,6 +711,7 @@ def build_state() -> dict:
             "library": lib,
             "downloadDir": pretty_dir(),
             "ytdlp": getattr(yt_dlp.version, "__version__", ""),
+            "cookies": cookies_file() is not None,
         }
 
 

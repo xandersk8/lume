@@ -49,6 +49,26 @@ O Lume **não baixa arquivos do Spotify**: as faixas do serviço são protegidas
 
 Os arquivos são salvos com o nome `Título [id-do-vídeo].ext`, o que permite baixar a mesma música em formatos diferentes sem sobrescrever um ao outro.
 
+## Rodando num servidor (Docker/VPS): cookies do YouTube
+
+O YouTube bloqueia IPs de datacenter (VPS, nuvem) pedindo verificação de login: *"Sign in to confirm you're not a bot"*. No seu computador isso não acontece, mas num container em servidor acontece sempre.
+
+A solução é dar ao Lume os cookies de uma sessão logada no YouTube:
+
+1. No navegador, instale uma extensão de exportar cookies (ex.: "Get cookies.txt LOCALLY").
+2. Abra o YouTube logado na sua conta e exporte os cookies do site no formato Netscape.
+3. Salve o arquivo como `data/cookies.txt` (no Docker: dentro do volume montado em `/data`), ou aponte `LUME_COOKIES_FILE=/caminho/cookies.txt`.
+
+O Lume detecta o arquivo automaticamente e passa a usá-lo na análise, na busca e nos downloads. O campo `cookies` em `GET /api/state` mostra se ele foi encontrado. Cookies expiram de tempos em tempos: se a verificação voltar, exporte de novo. Não compartilhe esse arquivo, ele equivale à sua sessão logada.
+
+Com Docker:
+
+```bash
+docker build -t lume .
+docker run -d --name lume -p 8765:8765 \
+  -v "$PWD/data:/data" -v "$PWD/downloads:/downloads" lume
+```
+
 ## Estrutura do projeto
 
 ```

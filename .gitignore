@@ -1,5 +1,6 @@
 data/
 downloads/
+cookies.txt
 __pycache__/
 *.pyc
 *.log
