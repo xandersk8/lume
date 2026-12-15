@@ -166,20 +166,17 @@ def cookies_file() -> Path | None:
 
 
 def run_ytdlp_json(args: list[str], timeout: int = 75) -> dict:
-    # Usa o yt-dlp embutido como módulo (não o zipapp de bin/) para os
-    # plugins instalados no ambiente, como o provedor de PO Token,
-    # serem carregados também nas chamadas de análise/busca.
-    cmd = [sys.executable, "-m", "yt_dlp"]
+    # O zipapp de bin/ carrega os plugins instalados no ambiente
+    # (como o provedor de PO Token) normalmente.
+    cmd = [sys.executable, str(YTDLP_BIN)]
     cookies = cookies_file()
     if cookies:
         cmd += ["--cookies", str(cookies)]
     if POT_PROVIDER_URL:
         cmd += ["--extractor-args", f"youtubepot-bgutilhttp:base_url={POT_PROVIDER_URL}"]
     cmd += args
-    env = dict(os.environ)
-    env["PYTHONPATH"] = str(VENDOR_DIR) + os.pathsep + env.get("PYTHONPATH", "")
     try:
-        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
+        proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         raise MediaError("O YouTube demorou demais para responder. Tente novamente.")
     except OSError as exc:
