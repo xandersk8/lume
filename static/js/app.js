@@ -800,6 +800,7 @@
       `<span class="lib-format">${esc(item.format || (isAudio ? "ÁUDIO" : "MP4"))}</span>` +
       `<span class="lib-duration"><svg class="ico"><use href="#i-clock"/></svg>${esc(fmtDuration(item.duration))}</span>` +
       `<span class="lib-play" aria-hidden="true"><svg class="ico"><use href="#i-play"/></svg></span>` +
+      `<button class="lib-delete" type="button" data-delete-lib="${id}" aria-label="Excluir ${esc(item.title || "arquivo")} do disco" title="Excluir do disco"><svg class="ico"><use href="#i-trash"/></svg></button>` +
       `</div>` +
       `<div class="lib-body">` +
       `<h3 class="lib-title" title="${esc(item.title || "")}">${esc(item.title || "Sem título")}</h3>` +
@@ -815,6 +816,10 @@
     const grid = $("libGrid");
     const empty = $("libEmpty");
     $("libCount").textContent = String(all.length);
+    const totalBytes = all.reduce((sum, i) => sum + (Number(i.filesize) || 0), 0);
+    $("libSub").textContent = all.length
+      ? `${all.length} ${all.length === 1 ? "item" : "itens"} · ${fmtBytes(totalBytes)} ocupados no disco. Use a lixeira no card para excluir o que não quiser guardar.`
+      : "Tudo o que você baixou fica aqui, prontinho para ouvir ou assistir.";
 
     const sig = `${state.libFilter}|${filtered.map((i) => `${i.id}:${i.file}`).join(",")}`;
     if (sig !== state.libSig) {
@@ -1282,7 +1287,32 @@
     });
 
     // Biblioteca
-    $("libGrid").addEventListener("click", (e) => {
+    $("libGrid").addEventListener("click", async (e) => {
+      const delBtn = e.target.closest("[data-delete-lib]");
+      if (delBtn) {
+        e.stopPropagation();
+        const item = state.library.find((l) => l.id === delBtn.dataset.deleteLib);
+        if (!item) return;
+        const ok = window.confirm(
+          `Excluir "${item.title || "este arquivo"}" do disco?\n\nIsso apaga o arquivo (${fmtBytes(item.filesize)}) e tira o item da biblioteca. Não dá para desfazer.`
+        );
+        if (!ok) return;
+        delBtn.disabled = true;
+        try {
+          const res = await api("/api/delete", { id: item.id });
+          if (state.playingItem && state.playingItem.id === item.id) closePlayer();
+          toast({
+            type: "success",
+            title: "Arquivo excluído",
+            message: `${item.title || "Item"} removido · ${fmtBytes(res.freed || item.filesize)} liberados no disco.`,
+          });
+          await pollOnce();
+        } catch (err) {
+          delBtn.disabled = false;
+          toast({ type: "error", title: "Não foi possível excluir", message: err.message, timeout: 6000 });
+        }
+        return;
+      }
       const card = e.target.closest("[data-open-lib]");
       if (!card) return;
       const item = state.library.find((l) => l.id === card.dataset.openLib);

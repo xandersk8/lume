@@ -26,7 +26,7 @@ Requisitos: Python 3.10+ e FFmpeg no PATH (para converter em MP3/WAV e juntar v�
 - **Música**: MP3 320 kbps, MP3 128 kbps, M4A 192 kbps ou WAV sem perdas.
 - **Vídeo**: MP4 na melhor qualidade disponível ou em uma resolução específica (1080p, 720p, 480p, 360p...).
 - **Downloads em tempo real**: progresso, velocidade, tempo restante, etapa de conversão e botão de tentar novamente em caso de erro.
-- **Biblioteca**: grade com capa, tipo, formato, duração, tamanho e data; filtros Tudo / Músicas / Vídeos.
+- **Biblioteca**: grade com capa, tipo, formato, duração, tamanho e data; filtros Tudo / Músicas / Vídeos. O cabeçalho mostra quanto a biblioteca ocupa no disco e cada card tem um botão de lixeira para excluir o arquivo quando não quiser mais guardar.
 - **Player integrado**: toca o áudio ou o vídeo baixado direto na interface, com equalizador animado para músicas.
 - **Abrir pasta**: botão que abre a pasta de downloads no gerenciador de arquivos do sistema.
 - **Visual**: tema escuro "aurora da meia-noite", efeito vidro, gradientes violeta → magenta → rosa, fontes Sora + Inter embutidas e layout responsivo para celular.
@@ -117,6 +117,7 @@ O servidor escuta apenas em `127.0.0.1`. Rotas usadas pela interface:
 | `POST /api/info` | `{ "url": "..." }` analisa um link do YouTube ou do Spotify |
 | `POST /api/search` | `{ "query": "..." }` busca vídeos no YouTube |
 | `POST /api/download` | `{ "mode", "quality", "meta" }` inicia um download em segundo plano |
+| `POST /api/delete` | `{ "id" }` exclui o item da biblioteca e apaga o arquivo do disco |
 | `POST /api/reveal` | abre a pasta de downloads no gerenciador de arquivos |
 | `GET /media/<arquivo>` | entrega o arquivo salvo com suporte a Range (para o player) |
 | `GET /thumbs/<arquivo>` | capas em cache |

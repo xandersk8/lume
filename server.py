@@ -724,7 +724,41 @@ def build_state() -> dict:
             "downloadDir": pretty_dir(),
             "ytdlp": getattr(yt_dlp.version, "__version__", ""),
             "cookies": cookies_file() is not None,
+            "libraryBytes": sum(
+                int(i.get("filesize") or 0) for i in lib
+            ),
         }
+
+
+def delete_library_item(item_id: str) -> dict:
+    """Remove um item da biblioteca e apaga o arquivo do disco."""
+    item_id = str(item_id or "").strip()
+    with LOCK:
+        item = next((i for i in LIBRARY if str(i.get("id")) == item_id), None)
+        if item is None:
+            raise MediaError("Esse item não está mais na biblioteca.")
+        LIBRARY.remove(item)
+        save_library_locked()
+        same_video = any(
+            str(i.get("videoId")) == str(item.get("videoId")) for i in LIBRARY
+        )
+    freed = 0
+    file_name = Path(str(item.get("file") or "")).name
+    if file_name:
+        target = DOWNLOAD_DIR / file_name
+        try:
+            if target.is_file():
+                freed = target.stat().st_size
+                target.unlink()
+        except OSError as exc:
+            raise MediaError("Não foi possível apagar o arquivo: " + str(exc))
+    thumb = str(item.get("thumb") or "")
+    if not same_video and thumb.startswith("/thumbs/"):
+        try:
+            (THUMBS_DIR / Path(thumb).name).unlink(missing_ok=True)
+        except OSError:
+            pass
+    return {"ok": True, "freed": freed, "title": item.get("title") or file_name}
 
 
 def reveal_folder() -> dict:
@@ -964,6 +998,8 @@ class LumeHandler(BaseHTTPRequestHandler):
                 self._send_json({"results": search_youtube(str(body.get("query") or ""), 6)})
             elif path == "/api/download":
                 self._send_json(create_download(body))
+            elif path == "/api/delete":
+                self._send_json(delete_library_item(body.get("id") or ""))
             elif path == "/api/reveal":
                 self._send_json(reveal_folder())
             else:

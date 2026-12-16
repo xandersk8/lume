@@ -506,6 +506,12 @@ em { font-style: normal; }
 .lib-play { position: absolute; z-index: 3; top: 50%; left: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: var(--grad); box-shadow: 0 16px 36px -10px rgba(217, 70, 239, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.35); opacity: 0; transform: scale(0.8); transition: opacity 0.3s, transform 0.35s var(--ease); }
 .lib-play .ico { width: 22px; height: 22px; margin-left: 2px; }
 .lib-card:hover .lib-play, .lib-card:focus-visible .lib-play { opacity: 1; transform: scale(1); }
+.lib-delete { position: absolute; z-index: 4; top: 11px; right: 11px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; color: #fecdd3; background: rgba(8, 5, 18, 0.62); border: 1px solid rgba(255, 255, 255, 0.16); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); cursor: pointer; opacity: 0; transform: translateY(-4px); transition: opacity 0.25s, transform 0.25s, background 0.2s, color 0.2s; }
+.lib-delete .ico { width: 16px; height: 16px; }
+.lib-card:hover .lib-delete, .lib-card:focus-within .lib-delete { opacity: 1; transform: none; }
+.lib-delete:hover { background: rgba(190, 18, 60, 0.85); color: #fff; }
+.lib-delete:disabled { opacity: 0.5; cursor: wait; }
+@media (hover: none) { .lib-delete { opacity: 1; transform: none; } }
 .lib-body { padding: 13px 15px 15px; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .lib-title { font-family: var(--font-body); font-size: 14px; font-weight: 650; line-height: 1.38; letter-spacing: -0.01em; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.76em; }
 .lib-channel { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
